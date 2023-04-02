@@ -5,7 +5,7 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import money.tegro.bot.api.Bot
 import money.tegro.bot.objects.BotMessage
-import money.tegro.bot.objects.MessagesContainer
+import money.tegro.bot.objects.Messages
 import money.tegro.bot.objects.User
 import money.tegro.bot.objects.keyboard.BotKeyboard
 import money.tegro.bot.utils.button
@@ -20,21 +20,21 @@ class ReceiptSelectAmountMenu(
     val parentMenu: Menu
 ) : Menu {
     override suspend fun sendKeyboard(bot: Bot, lastMenuMessageId: Long?) {
-        val avalible = PostgresWalletPersistent.loadWalletState(user).active[currency]
+        val available = PostgresWalletPersistent.loadWalletState(user).active[currency]
         val min = Coins(currency, currency.minAmount)
-        if (avalible < min) {
+        if (available < min) {
             bot.updateKeyboard(
                 to = user.vkId ?: user.tgId ?: 0,
                 lastMenuMessageId = lastMenuMessageId,
                 message = String.format(
-                    MessagesContainer[user.settings.lang].menuReceiptsSelectAmountNoMoney,
+                    Messages[user.settings.lang].menuReceiptsSelectAmountNoMoney,
                     min,
-                    avalible
+                    available
                 ),
                 keyboard = BotKeyboard {
                     row {
                         button(
-                            MessagesContainer[user.settings.lang].menuButtonBack,
+                            Messages[user.settings.lang].menuButtonBack,
                             ButtonPayload.serializer(),
                             ButtonPayload.BACK
                         )
@@ -47,28 +47,28 @@ class ReceiptSelectAmountMenu(
             to = user.vkId ?: user.tgId ?: 0,
             lastMenuMessageId = lastMenuMessageId,
             message = String.format(
-                MessagesContainer[user.settings.lang].menuReceiptsSelectAmountMessage,
+                Messages[user.settings.lang].menuReceiptsSelectAmountMessage,
                 currency.ticker,
-                avalible
+                available
             ),
             keyboard = BotKeyboard {
                 row {
                     button(
-                        MessagesContainer[user.settings.lang].menuReceiptsSelectAmountMin + min,
+                        Messages[user.settings.lang].menuReceiptsSelectAmountMin + min,
                         ButtonPayload.serializer(),
                         ButtonPayload.MIN
                     )
                 }
                 row {
                     button(
-                        MessagesContainer[user.settings.lang].menuReceiptsSelectAmountMax + avalible,
+                        Messages[user.settings.lang].menuReceiptsSelectAmountMax + available,
                         ButtonPayload.serializer(),
                         ButtonPayload.MAX
                     )
                 }
                 row {
                     button(
-                        MessagesContainer[user.settings.lang].menuButtonBack,
+                        Messages[user.settings.lang].menuButtonBack,
                         ButtonPayload.serializer(),
                         ButtonPayload.BACK
                     )
@@ -100,13 +100,13 @@ class ReceiptSelectAmountMenu(
                 val count = (message.body!!.toDouble() * getFactor(currency.decimals)).toLong().toBigInteger()
                 val coins = Coins(currency, count)
                 if (count < min.amount || count > available.amount) {
-                    bot.sendMessage(message.peerId, MessagesContainer[user.settings.lang].menuSelectInvalidAmount)
+                    bot.sendMessage(message.peerId, Messages[user.settings.lang].menuSelectInvalidAmount)
                     return false
                 }
                 user.setMenu(bot, ReceiptSelectActivationsMenu(user, coins, this), message.lastMenuMessageId)
                 return true
             } else {
-                bot.sendMessage(message.peerId, MessagesContainer[user.settings.lang].menuSelectInvalidAmount)
+                bot.sendMessage(message.peerId, Messages[user.settings.lang].menuSelectInvalidAmount)
                 return false
             }
         }
