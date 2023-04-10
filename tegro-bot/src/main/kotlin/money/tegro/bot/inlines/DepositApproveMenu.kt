@@ -1,16 +1,16 @@
 package money.tegro.bot.inlines
 
+import kotlinx.datetime.Clock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import money.tegro.bot.api.Bot
-import money.tegro.bot.objects.BotMessage
-import money.tegro.bot.objects.DepositPeriod
-import money.tegro.bot.objects.Messages
-import money.tegro.bot.objects.User
+import money.tegro.bot.objects.*
 import money.tegro.bot.objects.keyboard.BotKeyboard
 import money.tegro.bot.utils.button
 import money.tegro.bot.wallet.Coins
+import money.tegro.bot.wallet.PostgresDepositsPersistent
+import money.tegro.bot.wallet.PostgresWalletPersistent
 
 @Serializable
 class DepositApproveMenu(
@@ -64,7 +64,23 @@ class DepositApproveMenu(
         val payload = message.payload ?: return false
         when (Json.decodeFromString<ButtonPayload>(payload)) {
             ButtonPayload.APPROVE -> {
-                return false
+                val deposit = Deposit(
+                    user.id,
+                    depositPeriod,
+                    Clock.System.now(),
+                    coins
+                )
+                val available = PostgresWalletPersistent.loadWalletState(user).active[coins.currency]
+                if (deposit.coins >= available) {
+                    PostgresDepositsPersistent.saveDeposit(deposit)
+                    user.setMenu(
+                        bot,
+                        DepositReadyMenu(user, deposit, DepositsMenu(user, MainMenu(user))),
+                        message.lastMenuMessageId
+                    )
+                    //user.setMenu(bot, DepositsMenu(user, MainMenu(user)), message.lastMenuMessageId)
+                    return true
+                } else return bot.sendPopup(message, Messages[user.settings.lang].menuReceiptsSelectAmountNoMoney)
             }
 
             ButtonPayload.BACK -> {
