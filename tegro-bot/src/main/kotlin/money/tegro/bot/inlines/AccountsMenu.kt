@@ -9,6 +9,7 @@ import money.tegro.bot.objects.Messages
 import money.tegro.bot.objects.User
 import money.tegro.bot.objects.keyboard.BotKeyboard
 import money.tegro.bot.utils.button
+import money.tegro.bot.wallet.PostgresAccountsPersistent
 
 @Serializable
 class AccountsMenu(
@@ -50,11 +51,12 @@ class AccountsMenu(
         val payload = message.payload ?: return false
         when (Json.decodeFromString<ButtonPayload>(payload)) {
             ButtonPayload.CREATE -> {
-                return false
+                user.setMenu(bot, AccountSelectTypeMenu(user, this), message.lastMenuMessageId)
             }
 
             ButtonPayload.LIST -> {
-                return false
+                val list = PostgresAccountsPersistent.loadAccounts(user)
+                user.setMenu(bot, AccountsListMenu(user, list.toMutableList(), 1, this), message.lastMenuMessageId)
             }
 
             ButtonPayload.BACK -> {
