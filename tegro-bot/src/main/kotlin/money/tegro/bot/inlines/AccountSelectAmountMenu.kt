@@ -28,7 +28,7 @@ class AccountSelectAmountMenu(
         bot.updateKeyboard(
             to = user.vkId ?: user.tgId ?: 0,
             lastMenuMessageId = lastMenuMessageId,
-            message = Messages[user.settings.lang].menuAccountSelectAmountMessage,
+            message = Messages[user.settings.lang].menuAccountSelectAmountMessage.format(currency.ticker),
             keyboard = BotKeyboard {
                 row {
                     button(
@@ -51,6 +51,7 @@ class AccountSelectAmountMenu(
     override suspend fun handleMessage(bot: Bot, message: BotMessage): Boolean {
         val payload = message.payload
         val min = Coins(currency, currency.minAmount)
+        val zero = Coins(currency, 0.toBigInteger())
         if (payload != null) {
             when (Json.decodeFromString<ButtonPayload>(payload)) {
                 ButtonPayload.BACK -> {
@@ -63,9 +64,9 @@ class AccountSelectAmountMenu(
                         Clock.System.now(),
                         user,
                         activations == 0,
+                        zero,
+                        zero,
                         min,
-                        null,
-                        null,
                         activations,
                         true
                     )
@@ -89,9 +90,9 @@ class AccountSelectAmountMenu(
                     Clock.System.now(),
                     user,
                     activations == 1,
+                    zero,
+                    zero,
                     coins,
-                    null,
-                    null,
                     activations,
                     true
                 )
