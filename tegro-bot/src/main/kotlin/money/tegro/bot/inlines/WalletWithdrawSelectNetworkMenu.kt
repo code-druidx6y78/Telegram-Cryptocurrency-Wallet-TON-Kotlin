@@ -1,5 +1,6 @@
 package money.tegro.bot.inlines
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
@@ -23,18 +24,21 @@ class WalletWithdrawSelectNetworkMenu(
         bot.updateKeyboard(
             to = user.vkId ?: user.tgId ?: 0,
             lastMenuMessageId = lastMenuMessageId,
-            message = Messages[user.settings.lang].menuWalletWithdrawSelectMessage,
+            message = Messages[user.settings.lang].menuWalletWithdrawSelectNetworkMessage.format(currency.ticker),
             keyboard = BotKeyboard {
                 if (currency.nativeBlockchainType != null) {
                     val networkName = currency.nativeBlockchainType.displayName
                     row {
-                        button(networkName, ButtonPayload.serializer(), Network(currency.nativeBlockchainType))
+                        button(
+                            networkName, ButtonPayload.serializer(),
+                            ButtonPayload.Network(currency.nativeBlockchainType)
+                        )
                     }
                 } else {
                     for (tokenContract: Pair<BlockchainType, String> in currency.tokenContracts) {
                         val networkName = tokenContract.first.displayName
                         row {
-                            button(networkName, ButtonPayload.serializer(), Network(tokenContract.first))
+                            button(networkName, ButtonPayload.serializer(), ButtonPayload.Network(tokenContract.first))
                         }
                     }
                 }
@@ -42,7 +46,7 @@ class WalletWithdrawSelectNetworkMenu(
                     button(
                         Messages[user.settings.lang].menuButtonBack,
                         ButtonPayload.serializer(),
-                        Back
+                        ButtonPayload.Back
                     )
                 }
             }
@@ -51,11 +55,11 @@ class WalletWithdrawSelectNetworkMenu(
 
     override suspend fun handleMessage(bot: Bot, message: BotMessage): Boolean {
         val payload = message.payload ?: return false
-        when (val blockchainType = Json.decodeFromString<ButtonPayload>(payload)) {
-            Back -> user.setMenu(bot, parentMenu, message.lastMenuMessageId)
-            is Network -> user.setMenu(
+        when (val payloadValue = Json.decodeFromString<ButtonPayload>(payload)) {
+            ButtonPayload.Back -> user.setMenu(bot, parentMenu, message.lastMenuMessageId)
+            is ButtonPayload.Network -> user.setMenu(
                 bot,
-                WalletWithdrawSelectAmountMenu(user, CryptoCurrency.TON, blockchainType.blockchainType, this),
+                WalletWithdrawSelectAmountMenu(user, currency, payloadValue.blockchainType, this),
                 message.lastMenuMessageId
             )
         }
@@ -63,11 +67,13 @@ class WalletWithdrawSelectNetworkMenu(
     }
 
     @Serializable
-    sealed class ButtonPayload
+    private sealed class ButtonPayload {
+        @Serializable
+        @SerialName("back")
+        object Back : ButtonPayload()
 
-    @Serializable
-    object Back : ButtonPayload()
-
-    @Serializable
-    class Network(val blockchainType: BlockchainType) : ButtonPayload()
+        @Serializable
+        @SerialName("network")
+        data class Network(val blockchainType: BlockchainType) : ButtonPayload()
+    }
 }
