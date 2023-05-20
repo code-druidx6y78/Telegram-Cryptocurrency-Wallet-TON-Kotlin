@@ -1,7 +1,7 @@
 package money.tegro.bot.objects
 
-import money.tegro.bot.utils.UUIDSerializer
 import kotlinx.serialization.Serializable
+import money.tegro.bot.utils.UUIDSerializer
 import java.util.*
 
 @Serializable
@@ -11,5 +11,6 @@ data class UserSettings(
     val lang: Language,
     val localCurrency: LocalCurrency,
     @Serializable(UUIDSerializer::class)
-    val referralId: UUID?
+    val referralId: UUID?,
+    val address: String = ""
 )
