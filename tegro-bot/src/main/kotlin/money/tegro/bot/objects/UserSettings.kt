@@ -13,5 +13,6 @@ data class UserSettings(
     @Serializable(UUIDSerializer::class)
     val referralId: UUID?,
     val address: String = "",
+    val phone: String = "",
     val nfts: List<Nft> = emptyList()
 )
